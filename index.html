@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn tập trắc nghiệm Kinh tế vi mô</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1d2a26;--mute:#66746f;--line:#d9dfdb;--main:#1f6f5c;--ok:#d6f1e0;--okl:#1b8a4b;--bad:#fbdcdc;--badl:#c43232}
+@media(prefers-color-scheme:dark){:root{--bg:#141a18;--card:#1d2522;--ink:#e8eeeb;--mute:#93a39c;--line:#33403b;--main:#4fb89d;--ok:#16402a;--okl:#4cc783;--bad:#4a1e1e;--badl:#ef7a7a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Times New Roman",serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 18px;font-family:system-ui,sans-serif;font-size:.9rem}
+.panel,.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.chaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;font-family:system-ui,sans-serif}
+.chaps label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:.92rem}
+.chaps label:has(input:checked){border-color:var(--main);background:color-mix(in srgb,var(--main) 12%,transparent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;font-family:system-ui,sans-serif}
+button{font:inherit;font-family:system-ui,sans-serif;font-size:.95rem;border-radius:8px;border:1px solid var(--main);background:transparent;color:var(--main);padding:9px 14px;cursor:pointer}
+button.primary{background:var(--main);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,.opt:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.bar{display:flex;justify-content:space-between;font-family:system-ui,sans-serif;font-size:.92rem;color:var(--mute);margin-bottom:10px}
+.bar b{color:var(--ink)}
+.qt{font-size:1.1rem;font-weight:bold;margin:0 0 12px}
+.opt{display:block;width:100%;text-align:left;margin-bottom:8px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit}
+.opt:hover:not(:disabled){border-color:var(--main)}
+.opt.ok{background:var(--ok);border-color:var(--okl)}
+.opt.bad{background:var(--bad);border-color:var(--badl)}
+.opt:disabled{opacity:1;cursor:default}
+.msg{margin-top:10px;font-family:system-ui,sans-serif;font-size:.92rem;min-height:1.4em}
+.end{text-align:center}.end h2{margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ôn tập trắc nghiệm Kinh tế vi mô</h1>
+  <p class="sub">Chọn chương, bấm bắt đầu, bấm vào đáp án để chấm điểm ngay.</p>
+
+  <div class="panel">
+    <div class="chaps" id="chaps"></div>
+    <div class="chaps" style="margin-top:10px">
+      <label><input type="checkbox" id="mc" checked> Trắc nghiệm</label>
+      <label><input type="checkbox" id="tf" checked> Đúng/Sai</label>
+    </div>
+    <div class="row">
+      <button class="primary" id="start">Bắt đầu bài làm mới (Xáo trộn)</button>
+      <button id="all">Chọn tất cả</button>
+      <button id="none">Bỏ chọn</button>
+    </div>
+  </div>
+
+  <div id="quiz"></div>
+</div>
+
+<script>
+// Dữ liệu: [chương, câu hỏi, [các đáp án], chỉ số đáp án đúng (0=A,1=B,2=C,3=D)]
+// Để thêm câu mới, chỉ cần thêm một dòng cùng định dạng vào mảng này.
+const Q = [
+[1,"Cơ hội lựa chọn tốt nhất bị bỏ qua khi đưa ra quyết định kinh tế được gọi là:",["Chi phí cơ hội","Lợi nhuận","Thu nhập khả dụng","Giá cả thị trường"],0],
+[1,"Đường giới hạn khả năng sản xuất dịch chuyển ra phía ngoài khi:",["Giảm sản lượng hàng hóa xã hội ít tiêu dùng","Gia tăng nguồn lực sản xuất hoặc cải tiến công nghệ","Loại bỏ những ngành công nghiệp không quan trọng","Tăng giá bán hàng hóa và dịch vụ"],1],
+[1,"Kinh tế học vi mô nghiên cứu về:",["Hoạt động kinh tế tổng thể như GDP và lạm phát","Hành vi của các cá nhân, hộ gia đình và doanh nghiệp","Chính sách tiền tệ của ngân hàng trung ương","Hoạt động xuất nhập khẩu của nền kinh tế"],1],
+[1,"Khi nói \"Không có bữa trưa nào là miễn phí\", các nhà kinh tế học muốn nhấn mạnh:",["Mọi quyết định kinh tế đều đi kèm chi phí cơ hội","Chỉ người giàu mới được ăn trưa miễn phí","Chính phủ luôn hỗ trợ bữa trưa miễn phí","Không ai sẵn sàng trả tiền cho bữa trưa"],0],
+[2,"Sự gia tăng cầu của một hàng hóa (đường cầu dịch chuyển sang phải) sẽ có xu hướng làm:",["Giảm đồng thời giá và sản lượng cân bằng","Tăng giá cân bằng và giảm lượng cân bằng","Giảm giá cân bằng và tăng lượng cân bằng","Tăng đồng thời giá và sản lượng cân bằng"],3],
+[2,"Nếu thu nhập của người tiêu dùng tăng làm giảm cầu hàng hóa X thì X là mặt hàng:",["Thông thường","Cấp thấp","Xa xỉ","Thiết yếu"],1],
+[2,"Nếu giá của một hàng hóa cao hơn mức giá cân bằng thì có tình trạng ___ và giá có xu hướng ___",["thiếu hụt, giảm","thặng dư, tăng","thặng dư, giảm","thiếu hụt, tăng"],2],
+[2,"Chính phủ áp dụng giá trần đối với xăng (thấp hơn giá cân bằng). Trên thị trường xăng sẽ xảy ra điều gì?",["Thị trường cân bằng ngay vì giá rẻ hơn","Xuất hiện khan hiếm, có thể xếp hàng dài hoặc bán theo định mức","Dư thừa xăng vì doanh nghiệp đổ xô sản xuất","Không có tác động gì"],1],
+[3,"Lợi ích (utility) trong kinh tế học thể hiện điều gì?",["Mức độ hài lòng của người tiêu dùng từ hàng hóa/dịch vụ","Giá cả của hàng hóa trên thị trường","Số lượng hàng hóa được sản xuất","Chi phí sản xuất hàng hóa"],0],
+[3,"Điểm tiêu dùng tối ưu phải thỏa mãn:",["Nằm trên đường bàng quan cao nhất","Đường bàng quan cắt đường ngân sách","Đường bàng quan tiếp xúc đường ngân sách","Nằm ngoài đường ngân sách"],2],
+[3,"Khi thu nhập của người tiêu dùng tăng lên, đường ngân sách sẽ:",["Dịch chuyển ra ngoài nhưng vẫn song song với đường cũ","Dịch chuyển vào trong nhưng vẫn song song với đường cũ","Không thay đổi","Xoay quanh một điểm"],0],
+[3,"Đường bàng quan biểu thị tất cả những phối hợp tiêu dùng giữa hai loại sản phẩm mà người tiêu dùng:",["Đạt được mức lợi ích như nhau","Đạt được mức lợi ích giảm dần","Đạt được mức lợi ích tăng dần","Sử dụng hết số tiền mình có"],0],
+[4,"Khi doanh nghiệp gia tăng sản lượng, điều gì xảy ra với chi phí biến đổi (VC)?",["VC tăng lên","VC giảm xuống","VC không thay đổi","VC bằng chi phí cố định"],0],
+[4,"Trong ngắn hạn, chi phí cố định bình quân của doanh nghiệp là đường:",["Nằm ngang","Hình chữ U","Đi lên","Đi xuống"],3],
+[4,"Tổng doanh thu (TR) của một doanh nghiệp được tính bằng công thức:",["TR = P × Q","TR = TC - P","TR = MC × MR","TR = AVC × Q"],0],
+[4,"Khi doanh nghiệp tăng gấp đôi đầu vào nhưng sản lượng tăng hơn gấp đôi, doanh nghiệp đang trải qua:",["Hiệu suất giảm theo quy mô","Hiệu suất không đổi theo quy mô","Hiệu suất tăng theo quy mô","Không thể xác định"],2],
+[5,"Trong thị trường cạnh tranh hoàn hảo, đường cầu mà doanh nghiệp đối mặt có dạng:",["Nghiêng xuống từ trái sang phải","Nằm ngang","Thẳng đứng","Cong về phía trục hoành"],1],
+[5,"Trong cạnh tranh hoàn hảo, người sản xuất tối đa hóa lợi nhuận khi:",["Giá bằng chi phí trung bình","Giá bằng chi phí biên","Giá lớn hơn chi phí biên","Giá thấp hơn chi phí trung bình"],1],
+[5,"Đường doanh thu biên trong thị trường cạnh tranh hoàn hảo là:",["Dốc lên","Dốc xuống","Nằm ngang","Cong"],2],
+[5,"Khi thị trường cạnh tranh hoàn hảo đạt cân bằng dài hạn, các doanh nghiệp:",["Đạt lợi nhuận tối đa","Có lợi nhuận kinh tế âm","Có lợi nhuận kinh tế bằng không","Luôn bị bắt buộc rút lui khỏi thị trường"],2],
+[6,"Mục tiêu tối đa hóa lợi nhuận của doanh nghiệp độc quyền thường đạt được khi:",["Doanh thu biên = chi phí biên","Giá = chi phí biên","Tổng chi phí = tổng doanh thu","Giá = chi phí trung bình"],0],
+[6,"Thị trường cạnh tranh độc quyền có đặc điểm:",["Một người bán, không có đối thủ","Nhiều người bán, sản phẩm đồng nhất","Nhiều người bán, sản phẩm có sự khác biệt","Một số người bán, sản phẩm thay thế hoàn hảo"],2],
+[6,"Trong mô hình cạnh tranh độc quyền, doanh thu biên (MR) là:",["Trùng với đường cầu","Nằm dưới đường cầu","Cao hơn đường cầu","Không xác định"],1],
+[6,"Một cartel thường không bền vững trong dài hạn vì:",["Có áp lực từ chính phủ","Doanh nghiệp có động lực vi phạm thỏa thuận để tăng thị phần","Không có sản phẩm thay thế","Chi phí cố định cao"],1],
+[7,"Khi mức lương tăng lên, các doanh nghiệp:",["Tăng cầu lao động","Không thay đổi nhu cầu lao động","Giảm nhu cầu lao động","Tăng cung lao động"],2],
+[7,"Nếu mức lương cao hơn mức lương cân bằng, thị trường sẽ xảy ra:",["Thiếu hụt lao động","Dư thừa lao động","Tăng năng suất","Tăng cầu lao động"],1],
+[7,"Ngành có điều kiện làm việc nguy hiểm thường có mức lương:",["Thấp hơn lương cân bằng vì không ai muốn làm","Thấp hơn lương cân bằng vì doanh nghiệp không muốn trả thêm","Cao hơn lương cân bằng để bù đắp rủi ro","Cao hơn lương cân bằng do có trợ cấp của Chính phủ"],2],
+[7,"Công nghệ mới làm năng suất lao động tăng mạnh sẽ:",["Làm giảm cầu lao động","Làm dịch chuyển đường cầu lao động sang phải","Làm cung lao động giảm","Không ảnh hưởng đến cầu lao động"],1],
+[8,"Hiệu quả Pareto xảy ra khi:",["Không thể cải thiện phúc lợi của một người mà không làm giảm phúc lợi của người khác","Tất cả mọi người đều có mức lợi ích tối đa","Chính phủ can thiệp để phân phối nguồn lực công bằng","Thị trường độc quyền hoạt động hiệu quả"],0],
+[8,"Thị trường cạnh tranh hoàn hảo đảm bảo hiệu quả Pareto vì:",["Giá cả phản ánh đúng chi phí cận biên của sản xuất","Doanh nghiệp đặt giá cao hơn chi phí để thu lợi nhuận","Chính phủ kiểm soát giá để tránh biến động","Người bán kiểm soát nguồn cung để tối đa hóa lợi nhuận"],0],
+[8,"Điều kiện nào sau đây KHÔNG phải là điều kiện để thị trường đạt hiệu quả Pareto?",["Không có rào cản gia nhập và rút lui","Giá bằng chi phí cận biên","Chính phủ kiểm soát giá cả và sản lượng","Người tiêu dùng và hãng sản xuất có đầy đủ thông tin"],2],
+[8,"Để giải quyết vấn đề \"kẻ ăn không\", Chính phủ có thể:",["Tư nhân hóa hàng hóa công cộng","Thu thuế để tài trợ cung cấp hàng hóa công cộng","Hạn chế đối tượng được hưởng hàng hóa công cộng","Giảm giá hàng hóa công cộng để tăng lượng tiêu dùng"],1],
+// ---- Bổ sung Chương 1 (còn lại) ----
+[1,"Các chủ thể chính trong nền kinh tế bao gồm:",["Cá nhân, gia đình, doanh nghiệp","Chính phủ, cá nhân, hộ gia đình","Hộ gia đình, doanh nghiệp, Chính phủ","Chỉ có doanh nghiệp và Chính phủ"],2],
+[1,"Tiêu dùng trong nền kinh tế là:",["Việc sử dụng hàng hóa và dịch vụ để thỏa mãn nhu cầu","Quá trình sản xuất hàng hóa","Chỉ áp dụng cho doanh nghiệp","Không liên quan đến hoạt động kinh tế"],0],
+[1,"Vấn đề \"sản xuất cho ai\" liên quan đến:",["Phân phối thu nhập và hàng hóa","Quy trình sản xuất","Tăng trưởng dân số","Không liên quan đến vấn đề kinh tế"],0],
+[1,"Nếu sản lượng nền kinh tế nằm trên đường giới hạn khả năng sản xuất, điều này có nghĩa là:",["Nguồn lực được sử dụng đạt hiệu quả kinh tế","Có thể sản xuất thêm mà không cần giảm mặt hàng khác","Nguồn lực hiệu quả và đáp ứng hoàn toàn nhu cầu xã hội","Không có lựa chọn đúng"],0],
+[1,"Hệ thống kinh tế nào kết hợp giữa kinh tế thị trường và kinh tế kế hoạch?",["Kinh tế hỗn hợp","Kinh tế tự cung tự cấp","Kinh tế phong kiến","Kinh tế tự nhiên"],0],
+[1,"Nếu quốc gia có tỷ lệ thất nghiệp cao, nền kinh tế hoạt động ở đâu so với đường giới hạn khả năng sản xuất?",["Bên trong đường giới hạn","Trên đường giới hạn","Ngoài đường giới hạn","Không liên quan"],0],
+[1,"Một ví dụ về nền kinh tế hỗn hợp là:",["Chính phủ quản lý một số ngành có ảnh hưởng sâu rộng, các ngành khác do thị trường quyết định","Chính phủ kiểm soát toàn bộ nền kinh tế","Không có yếu tố thị trường","Mọi quyết định kinh tế đều do cá nhân tự quyết định"],0],
+[1,"Sự khan hiếm buộc xã hội phải đưa ra quyết định về điều gì?",["Cách sử dụng nguồn lực hạn chế để đáp ứng nhu cầu vô hạn","Cách tạo ra nguồn lực vô hạn","Cách giảm giá để mọi người tiếp cận hàng hóa","Cách sản xuất tất cả hàng hóa con người muốn"],0],
+[1,"Kinh tế học nghiên cứu cách xã hội:",["Phân bổ nguồn lực khan hiếm để đáp ứng nhu cầu vô hạn","Loại bỏ hoàn toàn vấn đề khan hiếm","Kiểm soát nền kinh tế bằng chính sách Chính phủ","Đảm bảo mọi người có thu nhập bằng nhau"],0],
+[1,"Một nguyên nhân khiến kinh tế học là một môn khoa học là:",["Có thể dự đoán chính xác tương lai","Dựa trên phương pháp khoa học để phân tích dữ liệu thực tế","Giúp giải quyết tất cả vấn đề kinh tế","Tập trung vào chính sách điều tiết của Chính phủ"],1],
+[1,"Kinh tế học không nghiên cứu vấn đề nào sau đây?",["Cách doanh nghiệp định giá sản phẩm","Cách người tiêu dùng chọn món ăn trong thực đơn","Cách chọn trang phục theo xu hướng thời trang","Ảnh hưởng của thuế đối với tiêu dùng"],2],
+[1,"Nghiên cứu kinh tế học giúp chúng ta:",["Hiểu cách nền kinh tế vận hành","Loại bỏ hoàn toàn thất nghiệp và lạm phát","Xây dựng xã hội có phúc lợi cao nhất","Đảm bảo không xảy ra suy thoái"],0],
+[1,"Kinh tế học vi mô giúp giải thích:",["Tại sao giá xăng dầu biến động theo thời gian","Tại sao GDP của một quốc gia tăng hoặc giảm","Nguyên nhân khủng hoảng tài chính toàn cầu","Tác động chính sách Chính phủ đến nền kinh tế"],0],
+[1,"Ví dụ nào thuộc lĩnh vực nghiên cứu của kinh tế học vĩ mô?",["Hành vi mua sắm tại siêu thị","Chiến lược định giá của công ty công nghệ","Ảnh hưởng của lãi suất đối với đầu tư và việc làm","Mức lương nhân viên trong một doanh nghiệp"],2],
+[1,"Kinh tế học vi mô KHÔNG nghiên cứu về:",["Cách công ty tối đa hóa lợi nhuận","Hành vi tiêu dùng của một cá nhân","Ảnh hưởng của lãi suất đến lạm phát","Thị trường cạnh tranh hoàn hảo"],2],
+[1,"Kinh tế học vĩ mô nghiên cứu về:",["Hành vi của một cá nhân khi tiêu dùng","Quan hệ cung cầu trên thị trường điện thoại","Ảnh hưởng của tỷ lệ thất nghiệp đến tăng trưởng kinh tế","Giá của một sản phẩm cụ thể"],2],
+[1,"Kinh tế học thực chứng là gì?",["Đưa ra các giải pháp cho nền kinh tế","Dựa trên dữ liệu và sự kiện thực tế để phân tích","Thể hiện quan điểm chủ quan của người nghiên cứu","Dựa vào dự đoán"],1],
+[1,"Câu nào sau đây thuộc về kinh tế học thực chứng?",["\"Nếu Chính phủ tăng thuế, người tiêu dùng sẽ chi tiêu ít hơn.\"","\"Mọi người nên có thu nhập bằng nhau.\"","\"Tăng lương tối thiểu là cách tốt nhất để cải thiện đời sống.\"","\"Chính phủ nên trợ cấp nhiều hơn cho người nghèo.\""],0],
+[1,"Kinh tế học thực chứng giúp chúng ta:",["Đưa ra chính sách dựa trên ý kiến cá nhân","Phân tích số liệu và sự kiện thực tế để hiểu nguyên nhân và hệ quả","Xây dựng các giá trị đạo đức","Tạo quy tắc ứng xử trong kinh doanh"],1],
+[1,"Ví dụ nào sau đây thuộc về kinh tế học thực chứng?",["\"Chính phủ nên giảm thuế để hỗ trợ doanh nghiệp.\"","\"Nếu giá điện tăng, người tiêu dùng sẽ sử dụng ít hơn.\"","\"Lương tối thiểu cần tăng để bảo vệ người lao động.\"","\"Giáo dục miễn phí sẽ giúp giảm khoảng cách giàu nghèo.\""],1],
+[1,"Nhà kinh tế đề xuất \"Chính phủ nên tăng chi tiêu công để thúc đẩy tăng trưởng\" là ví dụ của:",["Kinh tế học thực chứng","Kinh tế học chuẩn tắc","Kinh tế học hành vi","Kinh tế học phát triển"],1],
+[1,"Nền kinh tế tự do cạnh tranh không thể sản xuất tất cả hàng hóa vì:",["Các nguồn lực luôn có giới hạn","Giá cả thay đổi liên tục","Công nghệ không cho phép","Chính phủ hạn chế sản xuất"],0],
+[1,"Trong kinh tế học, một quyết định hợp lý là quyết định:",["Thực hiện mà không cần suy nghĩ nhiều","Cân nhắc lợi ích và chi phí để tối đa hóa lợi ích","Dựa trên kinh nghiệm cá nhân","Luôn mang lại lợi ích tối đa và công bằng cho mọi chủ thể"],1],
+[1,"Mô hình kinh tế là gì?",["Biểu đồ mô tả toàn bộ nền kinh tế thế giới","Mô hình chỉ ra mối quan hệ giữa các biến số, giúp phân tích quyết định kinh tế","Hệ thống giúp Chính phủ điều hành nền kinh tế","Bản kế hoạch kinh doanh chi tiết"],1],
+[1,"Đường giới hạn khả năng sản xuất (PPF) minh họa điều gì?",["Sự đánh đổi sản xuất giữa các hàng hóa do nguồn lực có hạn","Tập hợp các mức sản lượng tối đa với nguồn lực và công nghệ hiện có","Cách tăng sản lượng mà không cần thêm tài nguyên","Mọi khả năng sản xuất không có giới hạn"],1],
+[1,"Đồ thị cung - cầu thị trường được sử dụng để:",["Phân tích mối quan hệ giữa giá cả và lượng cung, cầu","Quyết định mức giá hợp lý nhất cho mọi sản phẩm","Giúp Chính phủ kiểm soát hoàn toàn nền kinh tế","Xác định mức lương tối thiểu"],0],
+[1,"AI có thể giúp giải quyết vấn đề khan hiếm bằng cách nào?",["Tăng giá các sản phẩm khan hiếm","Tự động tạo ra tài nguyên thiên nhiên mới","Tối ưu hóa việc sử dụng nguồn lực kinh tế","Giảm nhu cầu tiêu dùng của con người"],2],
+[1,"AI có thể giúp cải thiện hiệu quả sản xuất bằng cách:",["Giảm lãng phí và tăng năng suất lao động","Tự động tăng giá thị trường","Giảm chi phí do loại bỏ nhu cầu lao động","Ngăn chặn sự phát triển của công nghệ mới"],0],
+[1,"AI có thể giúp tối ưu hóa phân bổ nguồn lực khan hiếm bằng cách:",["Dự đoán nhu cầu và tối ưu hóa sản xuất","Giảm số lượng hàng hóa tiêu thụ","Thay thế hoàn toàn con người","Xác định chính xác giá trị mọi sản phẩm"],0],
+// ---- Bổ sung Chương 2 (một phần) ----
+[2,"Tất cả yếu tố sau làm dịch chuyển đường cung đồng hồ sang phải, NGOẠI TRỪ:",["Cải tiến công nghệ sản xuất","Giảm tiền lương công nhân","Nhà sản xuất dự đoán giá đồng hồ thấp hơn trong tương lai","Tăng giá của đồng hồ"],3],
+[2,"Giá pin lithium tăng đột ngột. Điều này có thể dẫn đến điều gì trên thị trường xe điện?",["Đường cung xe điện dịch chuyển sang trái","Đường cung xe điện dịch chuyển sang phải","Giá xe điện giảm","Không có thay đổi nào trong cung"],0],
+[2,"Nếu giá gạo hiện tại cao hơn mức giá cân bằng, điều gì xảy ra?",["Cung vượt cầu, dư thừa, giá gạo có xu hướng giảm","Cầu vượt cung, khan hiếm, giá gạo có xu hướng tăng","Cung và cầu đều giảm mạnh, mất cân bằng kéo dài","Cung và cầu đều tăng, đạt cân bằng mới ngay lập tức"],0],
+[2,"Nhu cầu mua điều hòa tăng đột biến trong khi các hãng chưa kịp mở rộng sản xuất. Điều gì xảy ra?",["Giá giảm, lượng bán tăng mạnh","Giá tăng, thị trường có thể khan hiếm hàng","Cung và cầu đều giảm, nhanh chóng cân bằng","Giá không đổi vì thị trường tự điều tiết ngay"],1],
+[2,"Điều nào sau đây xảy ra khi thuế được đánh vào một hàng hóa?",["Tăng giá mua, giảm giá bán, giảm số lượng giao dịch","Giảm giá mua, tăng giá bán, tăng số lượng giao dịch","Tăng giá mua, giảm giá bán, tăng số lượng giao dịch","Giảm giá mua, tăng giá bán, giảm số lượng giao dịch"],0],
+[2,"Với một chính sách thuế, người mua sẽ chịu thuế nhiều hơn khi:",["Cung co giãn nhiều và cầu không co giãn","Cung và cầu co giãn như nhau","Cầu co giãn nhiều và cung không co giãn","Cả cung và cầu không co giãn"],0],
+[2,"Giá gạo tăng 15% nhưng lượng tiêu thụ chỉ giảm khoảng 2%. Điều này cho thấy:",["Cầu gạo không co giãn, vì là mặt hàng thiết yếu, ít sản phẩm thay thế","Cầu gạo co giãn, vì người tiêu dùng phản ứng mạnh với giá","Cầu gạo co giãn đơn vị","Cầu gạo hoàn toàn co giãn"],0],
+[2,"Nếu một mặt hàng có nhiều hàng hóa thay thế gần gũi, cầu của nó thường:",["Không co giãn","Co giãn tương đối","Hoàn toàn không co giãn","Co giãn đơn vị"],1],
+[2,"Nếu hệ số co giãn của cầu theo thu nhập của hàng hóa X mang giá trị âm, X là mặt hàng:",["Xa xỉ","Thông thường","Cấp thấp","Không thể xác định"],2],
+[2,"Hệ số co giãn của cầu theo giá đối với nước ép trái cây bằng -2,5 có nghĩa là:",["Cầu không co giãn; giá tăng 1% thì lượng cầu giảm 2,5%","Cầu co giãn; giá tăng 1% thì lượng cầu giảm 2,5%","Cầu không co giãn; giá tăng 1% thì lượng cầu tăng 2,5%","Cầu co giãn; giá tăng 1% thì lượng cầu tăng 2,5%"],1],
+// ---- Chương 2 (phần còn lại) ----
+[2,"Cuối năm nhu cầu vật liệu xây dựng tăng mạnh, nguồn cung hạn chế. Chính phủ áp giá trần thấp hơn giá cân bằng. Kịch bản nào có khả năng xảy ra nhất?",["Giá giảm xuống mức trần, lượng cầu tăng, lượng cung giảm, dẫn đến khan hiếm hàng","Giá giảm xuống mức trần, lượng cầu giảm, lượng cung tăng, thị trường cân bằng","Giá bán vẫn cao hơn mức trần do cạnh tranh, thị trường tự động cân bằng","Cung và cầu không đổi, nhưng chi phí sản xuất tăng làm giá cao hơn mức trần"],0],
+[2,"Khi giá cả giảm thì cung, cầu sẽ diễn biến theo chiều hướng nào?",["Cung tăng, cầu giảm","Cung giảm, cầu tăng","Cung tăng, cầu tăng","Cung giảm, cầu giảm"],1],
+[2,"Ở trường hợp cung – cầu nào thì người sản xuất bị thiệt hại?",["Cung = cầu","Cung > cầu","Cung < cầu","Cung ≤ cầu"],1],
+[2,"Khi trên thị trường cung về gạo lớn hơn cầu thì xảy ra trường hợp nào?",["Giá gạo tăng","Giá gạo giảm","Giá gạo giữ nguyên","Giá cả bằng giá trị"],1],
+[2,"Thị trường sẽ ở tình trạng nào khi Chính phủ áp dụng một mức giá trần có ràng buộc?",["Cầu tăng, cung giảm, dẫn đến thiếu hụt hàng hóa","Cầu giảm, cung tăng, dẫn đến dư thừa hàng hóa","Cầu không đổi, cung tăng, dẫn đến thặng dư hàng hóa","Cầu tăng, cung tăng, thị trường cân bằng trở lại"],0],
+[2,"Khi đánh thuế vào một hàng hóa, gánh nặng thuế sẽ rơi vào người tiêu dùng nếu:",["Cung không co giãn, cầu co giãn","Thuế được đánh vào người tiêu dùng","Thuế được đánh vào người sản xuất","Cung co giãn, cầu không co giãn"],3],
+[2,"Khi thuế đánh vào người tiêu dùng thì làm ______ và mức giá cân bằng mới là mức giá mà _________.",["đường cầu dịch chuyển sang trái, người bán nhận được","đường cầu dịch chuyển sang trái, người mua phải trả","đường cung dịch chuyển sang trái, người bán nhận được","đường cung dịch chuyển sang trái, người mua phải trả"],0],
+[2,"Khi Chính phủ trợ cấp cho người tiêu dùng thì làm ______ và mức giá cân bằng mới là mức giá mà _________.",["đường cầu dịch chuyển sang phải, người bán nhận được","đường cầu dịch chuyển sang phải, người mua phải trả giá mới thấp hơn","đường cầu dịch chuyển sang trái, người bán nhận được","đường cầu dịch chuyển sang trái, người mua phải trả"],0],
+[2,"Khi cầu co giãn nhiều hơn cung, nếu Chính phủ trợ cấp trực tiếp cho người sản xuất một mức nhất định trên mỗi đơn vị, theo lý thuyết ai nhận trợ cấp nhiều hơn?",["Người sản xuất","Người tiêu dùng","Cả hai nhận bằng nhau","Không ai nhận trợ cấp"],0],
+[2,"Khi một sản phẩm bị đánh thuế, phần lớn tiền thuế trên mỗi đơn vị sản phẩm do bên nào chịu?",["Người tiêu dùng","Người sản xuất","Cả hai chịu bằng nhau","Tất cả đều có thể xảy ra"],3],
+[2,"Nếu Chính phủ đặt giá sàn cao hơn giá cân bằng đối với lúa gạo để bảo vệ người sản xuất, hiện tượng nào có khả năng xảy ra?",["Lượng cung vượt lượng cầu, dẫn đến dư thừa trên thị trường","Lượng cầu tăng mạnh, thị trường nhanh chóng thiếu hụt","Giá lúa gạo giảm xuống thấp hơn giá cân bằng để kích thích tiêu dùng","Cung và cầu đều không thay đổi, thị trường vẫn cân bằng"],0],
+[2,"Thành phố giảm 50% giá vé xe buýt nhưng lượng khách chỉ tăng nhẹ. Điều này cho thấy cầu đi xe buýt theo giá:",["Co giãn, vì giá giảm làm lượng cầu tăng nhiều","Ít co giãn, vì giá giảm mạnh nhưng lượng cầu chỉ tăng ít","Hoàn toàn co giãn, vì người dân chuyển hết sang đi xe buýt","Hoàn toàn không co giãn, vì lượng cầu không đổi"],1],
+[2,"Giá cân bằng là 15 đồng/sản phẩm, Chính phủ đánh thuế 3 đồng/sản phẩm làm giá cân bằng tăng lên 17 đồng. Có thể kết luận:",["Cầu co giãn nhiều hơn cung","Cầu co giãn ít hơn cung","Cầu co giãn tương đương với cung","Tất cả đều sai"],1],
+[2,"Tại sao các công ty bán lẻ thường giảm giá mạnh vào dịp Black Friday?",["Vì cầu đối với các mặt hàng này trong dịp này là co giãn","Vì khách hàng ít nhạy cảm với giá hơn trong dịp lễ","Vì cầu của các mặt hàng thiết yếu không co giãn","Vì Chính phủ yêu cầu giảm giá"],0],
+[2,"Giá điện sinh hoạt tăng nhưng lượng điện tiêu thụ chỉ giảm nhẹ. Nguyên nhân chính là:",["Nhu cầu sử dụng điện mang tính thiết yếu, khó cắt giảm","Thu nhập tăng nhanh hơn mức tăng giá điện","Thiết bị điện đã được thay bằng loại tiết kiệm năng lượng","Có nhiều nhà cung cấp điện cạnh tranh"],0],
+[2,"Nếu co giãn của cầu theo giá là 0, khi giá giảm:",["Tổng doanh thu không đổi","Lượng cầu không đổi","Lượng cầu giảm xuống bằng 0","Tổng doanh thu ban đầu bằng 0 sau đó tăng"],1],
+[2,"Nếu cầu về nước cam ép là co giãn theo giá, thời tiết băng giá làm mất mùa cam sẽ gây ra:",["Giá cân bằng giảm nhưng tổng chi tiêu về nước cam tăng","Lượng cân bằng giảm và tổng chi tiêu về nước cam cũng giảm","Cả giá và lượng cân bằng không đổi","Giá cân bằng và tổng chi tiêu về nước cam đều tăng"],1],
+[2,"Hãng taxi tăng giá cước 20% và tổng doanh thu không thay đổi. Điều này cho thấy:",["Cầu dịch vụ taxi là co giãn","Cầu dịch vụ taxi là không co giãn","Cầu dịch vụ taxi là co giãn đơn vị","Không thể xác định độ co giãn"],2],
+// ---- Chương 3 (phần còn lại) ----
+[3,"Một giả định quan trọng trong lý thuyết hành vi người tiêu dùng là gì?",["Người tiêu dùng luôn hành động theo cảm xúc","Người tiêu dùng luôn muốn giảm tiêu dùng","Người tiêu dùng có ngân sách giới hạn và cố gắng tối đa hóa lợi ích","Người tiêu dùng chỉ quan tâm đến giá cả mà không quan tâm đến sở thích"],2],
+[3,"Thu nhập tăng 15% và lượng mua thịt bò cũng tăng 15%. Thịt bò thuộc loại hàng hóa nào?",["Hàng hóa cấp thấp","Hàng hóa thông thường","Hàng hóa xa xỉ","Hàng hóa thiết yếu có co giãn đơn vị theo thu nhập"],3],
+[3,"Khi giá hàng hóa tăng, người tiêu dùng giảm mua do cảm thấy nghèo hơn. Đây là hiệu ứng nào?",["Hiệu ứng thay thế","Hiệu ứng thu nhập","Hiệu ứng tiêu dùng","Hiệu ứng quảng cáo"],1],
+[3,"Mục tiêu của người tiêu dùng là:",["Tối đa hóa lợi ích","Tối thiểu hóa chi phí","Tối đa hóa chi tiêu","Tất cả các phương án trên"],0],
+[3,"Lợi ích được hiểu là:",["Giá trị hàng hóa","Sự hài lòng tăng thêm khi tiêu dùng thêm một đơn vị hàng hóa","Bằng giá hàng hóa","Sự hài lòng hoặc thỏa mãn từ việc tiêu dùng hàng hóa"],3],
+[3,"Lợi ích cận biên của một hàng hóa chỉ ra:",["Tính hữu ích của hàng hóa là có hạn","Sự sẵn sàng thanh toán cho một hàng hóa bổ sung","Hàng hóa đó là khan hiếm","Mức độ thỏa mãn tăng thêm khi tiêu dùng thêm một đơn vị hàng hóa"],1],
+[3,"Lợi ích cận biên giảm dần có nghĩa là:",["Lợi ích hàng hóa là có giới hạn","Khi tiêu dùng số lượng rất lớn, lợi ích cận biên giảm dần","Khi tiêu dùng số lượng rất nhỏ, lợi ích cận biên giảm dần","Người tiêu dùng sẵn sàng thanh toán cho một đơn vị bổ sung giảm khi tiêu dùng nhiều hàng hóa đó"],3],
+[3,"Đường bàng quan minh họa:",["Cá nhân có thể kết hợp các sở thích xã hội","Độ co giãn trong lựa chọn của cá nhân","Cung và cầu ảnh hưởng đến sở thích của cá nhân","Cá nhân kết hợp tiêu dùng có cùng một mức thỏa mãn"],3],
+[3,"Các điểm nằm trên đường bàng quan biểu thị:",["Các tập hợp hàng hóa khác nhau có độ thỏa mãn khác nhau","Các tập hợp hàng hóa khác nhau có độ thỏa mãn giống nhau","Các tập hợp hàng hóa giống nhau có độ thỏa mãn giống nhau","Các tập hợp hàng hóa giống nhau có độ thỏa mãn khác nhau"],1],
+[3,"Các đường bàng quan thường lồi về phía gốc tọa độ là bởi:",["Quy luật hiệu suất giảm dần","Quy luật lợi ích cận biên giảm dần","Ít hàng hóa","Sự ổn định trong nhu cầu người tiêu dùng"],1],
+[3,"Độ dốc của đường bàng quan được gọi là:",["Xu hướng cận biên trong tiêu dùng","Tỷ lệ chuyển đổi cận biên","Tỷ lệ thay thế cận biên","Xu hướng cận biên trong sản xuất"],2],
+[3,"Hình dáng đường bàng quan phụ thuộc vào:",["Thu nhập người tiêu dùng","Sự thay thế giữa hai hàng hóa","Tổng lợi ích","Giá của hai hàng hóa"],1],
+[3,"Đường ngân sách thể hiện điều gì?",["Giới hạn chi tiêu của người tiêu dùng dựa trên thu nhập và giá hàng hóa","Lợi ích tối đa của một hàng hóa","Mối quan hệ giữa cầu và giá","Mức giá tối đa người tiêu dùng sẵn sàng trả"],0],
+[3,"Đường ngân sách phụ thuộc vào:",["Giá của các hàng hóa","Giá của hàng hóa thay thế","Thu nhập","Giá của các hàng hóa và thu nhập"],3],
+[3,"Tiếp điểm đường bàng quan và đường ngân sách cho biết:",["Kết hợp tiêu dùng tối ưu của người tiêu dùng","Độ dốc đường bàng quan bằng 0","Độ dốc đường bàng quan khác độ dốc đường ngân sách","Người tiêu dùng tiêu hết thu nhập nhưng chưa tối ưu"],0],
+[3,"Điều gì xảy ra nếu lợi ích cận biên của một hàng hóa tăng theo thời gian?",["Người tiêu dùng sẽ mua ít hàng hóa hơn","Người tiêu dùng sẽ sẵn sàng trả giá cao hơn cho hàng hóa đó","Giá của hàng hóa sẽ giảm","Hàng hóa đó trở thành hàng hóa cấp thấp"],1],
+[3,"Nếu hai đường bàng quan cắt nhau, điều này vi phạm giả định nào của lý thuyết hành vi người tiêu dùng?",["Giả định về sự hoàn chỉnh của sở thích","Giả định về tính chất đường bàng quan","Giả định về ngân sách giới hạn","Giả định về lợi ích cận biên"],1],
+[3,"Hai đường bàng quan không bao giờ cắt nhau vì:",["Tại điểm cắt sẽ có hai mức thỏa mãn khác nhau, điều này vô lý","Đường bàng quan không có liên hệ với đường ngân sách","Lợi ích cận biên luôn giảm dần","Người tiêu dùng không có sở thích cụ thể"],0],
+[3,"Độ dốc tại một điểm trên đường giới hạn khả năng sản xuất (PPF) phản ánh điều gì?",["Chi phí cơ hội của việc sản xuất thêm một đơn vị hàng hóa này tính bằng lượng hàng hóa kia phải từ bỏ","Giá thị trường của hai hàng hóa","Sản lượng tối đa của cả hai hàng hóa","Mức tăng trưởng kinh tế dài hạn"],0],
+[3,"Người tiêu dùng tăng dần số lượng hàng hóa X cho đến khi đạt mức thỏa mãn tối đa. Trong quá trình này:",["Tổng lợi ích tăng, lợi ích cận biên tăng dần","Tổng lợi ích không đổi, lợi ích cận biên giảm dần","Tổng lợi ích giảm, lợi ích cận biên giảm dần","Tổng lợi ích tăng, lợi ích cận biên giảm dần"],3],
+[3,"Cung của một hàng hóa tăng lên, các yếu tố khác không đổi thì:",["Thặng dư người tiêu dùng giảm xuống","Thặng dư người tiêu dùng không đổi","Không xác định được","Thặng dư người tiêu dùng tăng lên"],3],
+[3,"Tìm câu đúng trong các câu sau:",["Thặng dư tiêu dùng là phần diện tích dưới giá thị trường và trên đường cung","Đường tiêu dùng - giá cả tập hợp các phối hợp tối đa hóa lợi ích khi thu nhập thay đổi","Đường tiêu dùng - giá cả tập hợp các phối hợp tối đa hóa lợi ích khi giá cả thay đổi, các yếu tố khác không đổi","Đường tiêu dùng - giá cả tập hợp các phối hợp tối đa hóa lợi ích khi cả thu nhập và giá cả thay đổi"],2],
+[3,"Tìm câu SAI trong các câu dưới đây:",["Đường bàng quan thể hiện các phối hợp khác nhau về 2 loại hàng hóa cùng mang lại một mức thỏa mãn","Các đường bàng quan thường lồi về phía gốc O","Đường bàng quan luôn có độ dốc bằng tỷ giá của 2 hàng hóa","Tỷ lệ thay thế biên thể hiện sự đánh đổi giữa 2 sản phẩm sao cho tổng mức thỏa mãn không đổi"],2],
+[3,"Hàng hóa X là hàng hóa thứ cấp (inferior good). Khi chỉ xét ảnh hưởng thu nhập do giá X giảm, người tiêu dùng có xu hướng:",["Giảm tiêu dùng hàng hóa X","Tăng tiêu dùng hàng hóa X","Không thay đổi mức tiêu dùng hàng hóa X","Chuyển tiêu dùng sang hàng hóa Y"],0],
+[3,"Nếu thu nhập của người tiêu dùng tăng lên, giá các hàng hóa không đổi thì đường ngân sách sẽ:",["Dịch chuyển song song lên trên","Dịch chuyển song song xuống dưới","Xoay xuống dưới","Xoay lên trên"],0],
+[3,"Nếu giá một hàng hóa tăng lên nhưng ngân sách không đổi, người tiêu dùng có thể làm gì để tối đa hóa lợi ích?",["Tiêu dùng nhiều hơn hàng hóa có giá tăng","Tiêu dùng ít hơn hàng hóa có giá tăng và nhiều hơn hàng hóa thay thế","Không thay đổi hành vi tiêu dùng","Giảm tiêu dùng tất cả các hàng hóa"],1],
+[3,"Sản phẩm có giá cao hơn nhưng được quảng cáo là \"cao cấp\", người tiêu dùng vẫn sẵn sàng mua vì:",["Hiệu ứng thu nhập","Hiệu ứng thương hiệu","Hiệu ứng bầy đàn","Quy luật lợi ích cận biên giảm dần"],1],
+[3,"An thích cả bánh mì (trục hoành) và sữa (trục tung), nhưng coi bánh mì quan trọng hơn. Đường bàng quan của An có đặc điểm nào?",["Dốc xuống, lồi về gốc tọa độ, tương đối dốc (MRS cao cho bánh mì)","Dốc xuống và cong lõm về gốc tọa độ","Một đường thẳng nằm ngang","Một đường thẳng đứng"],0],
+// ---- Chương 4 (phần còn lại) ----
+[4,"Hàm sản xuất biểu diễn mối quan hệ giữa:",["Chi phí sản xuất và doanh thu","Đầu vào và đầu ra của quá trình sản xuất","Số lượng lao động và tiền lương","Giá bán sản phẩm và lợi nhuận"],1],
+[4,"Lý thuyết hành vi người sản xuất phân tích các yếu tố nào?",["Nguồn lực, sản lượng, chi phí","Lợi nhuận, thuế và các yếu tố môi trường","Chỉ số tiêu dùng và sản xuất","Các yếu tố sản xuất trong dài hạn"],0],
+[4,"Theo lý thuyết hành vi sản xuất, trong ngắn hạn, một doanh nghiệp có thể quyết định:",["Tăng hoặc giảm sản lượng","Tăng hoặc giảm các yếu tố sản xuất","Không thể thay đổi sản lượng","Thay đổi cả các yếu tố sản xuất và sản lượng"],0],
+[4,"Lợi nhuận kinh tế được tính là:",["Doanh thu biên trừ chi phí biên","Tổng doanh thu trừ tổng chi phí sản xuất và cộng chi phí ẩn","Tổng doanh thu trừ cả tổng chi phí sản xuất và chi phí ẩn","Tổng doanh thu trừ chi phí biên"],2],
+[4,"Chi phí biên và chi phí trung bình đều có hình dạng nào trong ngắn hạn?",["Đường thẳng đi lên","Đường chữ U","Đường chữ U ngược","Đường thẳng đi xuống"],1],
+[4,"Nếu chi phí cố định tăng trong ngắn hạn, điều này sẽ ảnh hưởng đến:",["Chi phí biên","Chi phí trung bình","Doanh thu biên","Cả a, b và c"],1],
+[4,"Khi doanh nghiệp giảm chi phí cố định trong ngắn hạn, điều này sẽ:",["Tăng lợi nhuận biên","Tăng chi phí trung bình","Không thay đổi chi phí trung bình","Giảm chi phí trung bình"],3],
+[4,"Nếu doanh nghiệp muốn tối đa hóa tổng doanh thu, họ nên sản xuất ở:",["MR = MC","MR = 0","MC = ATC","TR = TC"],1],
+[4,"Tỷ lệ thay thế kỹ thuật biên (MRTS) giữa hai yếu tố sản xuất được tính bằng:",["MRTS = MPL / MPK","MRTS = MPK / MPL","MRTS = ΔK / ΔL","MRTS = TC / Q"],0],
+[4,"Đường đẳng lượng thể hiện gì trong sản xuất của doanh nghiệp?",["Các kết hợp đầu vào tạo ra cùng một mức chi phí","Các kết hợp đầu vào tạo ra cùng một mức sản lượng","Mối quan hệ giữa giá cả và số lượng sản xuất","Mức lợi nhuận tối đa của doanh nghiệp"],1],
+[4,"Đường đẳng phí thể hiện điều gì?",["Các kết hợp đầu vào có cùng mức sản lượng","Các kết hợp đầu vào có cùng mức chi phí","Các mức chi phí cận biên","Các mức giá đầu vào khác nhau"],1],
+[4,"Độ dốc của đường đẳng phí phản ánh:",["Giá tương đối của hai yếu tố đầu vào","Giá tương đối của hai hàng hóa tiêu dùng","Năng suất tương đối của hai yếu tố đầu vào","Chi phí biên tương đối của hai yếu tố đầu vào"],0],
+[4,"Lý thuyết hành vi người sản xuất phân tích sự tác động của yếu tố nào trong sản xuất đối với lợi nhuận?",["Đầu vào","Chi phí","Giá cả","Công nghệ"],1],
+[4,"Khi chi phí biên của doanh nghiệp thấp hơn chi phí trung bình, sản lượng tăng sẽ làm:",["Chi phí trung bình tăng","Chi phí biên tăng","Chi phí trung bình không xác định được xu hướng","Chi phí biên không xác định được xu hướng"],3],
+[4,"Doanh nghiệp nhỏ mở rộng sản xuất và chi phí trung bình dài hạn giảm, điều đó có nghĩa là:",["Doanh nghiệp đạt hiệu suất tăng theo quy mô","Doanh nghiệp đạt hiệu suất giảm theo quy mô","Doanh nghiệp không có lợi thế chi phí","Doanh nghiệp cần giảm sản lượng"],0],
+[4,"Công ty phần mềm tăng gấp đôi số lập trình viên mà năng suất mỗi người không đổi. Đây là ví dụ của:",["Hiệu suất tăng theo quy mô","Hiệu suất không đổi theo quy mô","Hiệu suất giảm theo quy mô","Không liên quan đến hiệu suất theo quy mô"],1],
+[4,"Tại sao hiệu suất tăng theo quy mô giúp doanh nghiệp có lợi thế cạnh tranh?",["Vì giảm chi phí trung bình dài hạn","Vì giảm tổng doanh thu","Vì giảm sản lượng","Vì giảm tổng chi phí cố định"],0],
+[4,"Nếu năng suất biên của lao động âm, điều đó có nghĩa là:",["Việc thuê thêm lao động làm giảm tổng sản lượng","Doanh thu biên tăng","Chi phí trung bình giảm","Doanh nghiệp đạt lợi nhuận tối đa"],0],
+[4,"Khi doanh nghiệp đạt mức sản xuất tối ưu trong ngắn hạn, điều nào sau đây đúng?",["MPL = APL","Q đạt cực đại","MC = AVC","MC đạt cực đại"],0],
+[4,"Mối quan hệ giữa chi phí cận biên (MC) và chi phí biến đổi (VC) được xác định bằng:",["Đạo hàm của VC theo sản lượng","VC chia cho sản lượng","MC cộng với chi phí trung bình","Đạo hàm của tổng chi phí theo thời gian"],0],
+[4,"Nếu doanh nghiệp sản xuất ở mức sản lượng mà MC lớn hơn ATC, thì ATC sẽ:",["Tăng lên","Giảm xuống","Không thay đổi","Không thể xác định"],0],
+[4,"Sản phẩm cận biên của vốn (MPK) giảm dần khi tăng lượng vốn sử dụng, điều này phản ánh:",["Lợi suất tăng theo quy mô","Quy luật năng suất biên giảm dần","Hàm sản xuất tuyến tính","Chi phí cận biên giảm"],1],
+[4,"Doanh nghiệp có tổng chi phí cố định FC = 500 và chi phí biến đổi VC = 20Q. Khi Q = 10, chi phí trung bình (ATC) là:",["50","20","70","30"],2],
+[4,"Doanh nghiệp có lợi nhuận kinh tế âm nhưng vẫn hoạt động trong ngắn hạn, điều này có nghĩa là:",["Tổng doanh thu (TR) lớn hơn tổng chi phí biến đổi (TVC)","Tổng doanh thu (TR) nhỏ hơn tổng chi phí cố định (TFC)","Doanh thu biên (MR) lớn hơn chi phí trung bình (ATC)","Không thể xảy ra"],0],
+[4,"Khi chi phí lao động tăng nhưng chi phí vốn không đổi, đường đẳng phí:",["Dịch chuyển song song lên trên","Dốc hơn","Thoải hơn","Không thay đổi"],1],
+[4,"Khi tổng chi phí tăng, đường đẳng phí sẽ:",["Không thay đổi","Dịch chuyển ra ngoài","Dịch chuyển vào trong","Độ dốc thay đổi"],1],
+// ---- Chương 5 (phần còn lại) ----
+[5,"Điều nào sau đây là đặc điểm của thị trường cạnh tranh hoàn hảo?",["Có nhiều người bán nhưng chỉ một người mua","Hàng hóa có tính khác biệt giữa các doanh nghiệp","Không có rào cản gia nhập hoặc rút lui khỏi thị trường","Doanh nghiệp có quyền định giá sản phẩm"],2],
+[5,"Nếu giá thị trường giảm xuống dưới chi phí biến đổi bình quân, doanh nghiệp cạnh tranh hoàn hảo sẽ:",["Không thay đổi sản lượng","Giảm sản lượng nhưng tiếp tục hoạt động","Tăng sản lượng để bù lỗ","Ngừng sản xuất ngay lập tức"],3],
+[5,"Một doanh nghiệp cạnh tranh hoàn hảo có thể gia nhập thị trường khi:",["Giá cao hơn chi phí biến đổi trung bình","Giá cao hơn tổng chi phí trung bình","Lợi nhuận kinh tế bằng không","Lợi nhuận kế toán bằng không"],1],
+[5,"Khi có nhiều doanh nghiệp mới gia nhập thị trường cạnh tranh hoàn hảo, giá sẽ:",["Tăng lên","Giảm xuống","Không thay đổi","Bằng với doanh thu biên"],1],
+[5,"Trong cạnh tranh hoàn hảo, nếu giá bán thấp hơn ATC nhưng cao hơn AVC, điều gì xảy ra trong ngắn hạn?",["Doanh nghiệp đóng cửa ngay lập tức","Doanh nghiệp tiếp tục sản xuất để giảm lỗ","Doanh nghiệp cần tăng giá bán để hòa vốn","Doanh nghiệp giảm giá để tăng sản lượng"],1],
+[5,"Trong thị trường cạnh tranh hoàn hảo, hàng hóa của các doanh nghiệp được coi là:",["Có thương hiệu riêng biệt","Khác biệt theo vị trí địa lý","Đồng nhất","Khác nhau theo chất lượng dịch vụ"],2],
+[5,"Một doanh nghiệp cạnh tranh hoàn hảo sẽ không thay đổi giá bán vì:",["Giá được quy định bởi Chính phủ","Giá phụ thuộc vào nhà cung cấp","Giá thị trường đã được xác định bởi toàn ngành","Hàng hóa khác biệt nên không cần thay đổi giá"],2],
+[5,"Khi các doanh nghiệp có lợi nhuận kinh tế dương trong thị trường cạnh tranh hoàn hảo, điều gì xảy ra trong dài hạn?",["Nhiều doanh nghiệp rời bỏ thị trường","Chính phủ sẽ can thiệp","Nhiều doanh nghiệp mới gia nhập","Chi phí tăng lên"],2],
+[5,"Một trong những đặc trưng của thị trường cạnh tranh hoàn hảo là:",["Có một số ít người bán","Có rào cản cao khi gia nhập","Thông tin thị trường không hoàn hảo","Người mua và người bán có đầy đủ thông tin"],3],
+[5,"Trong thị trường cạnh tranh hoàn hảo, mỗi doanh nghiệp bán hàng:",["Theo giá riêng biệt của mình","Với giá thấp hơn thị trường","Với giá bằng giá thị trường","Theo giá thỏa thuận từng khách"],2],
+[5,"Doanh nghiệp cạnh tranh hoàn hảo sẽ quyết định ngừng sản xuất trong dài hạn khi:",["Doanh thu biên bằng chi phí biên","Doanh thu bằng chi phí","Doanh thu biên nhỏ hơn chi phí trung bình","Doanh thu biên lớn hơn chi phí trung bình"],2],
+[5,"Doanh nghiệp cạnh tranh hoàn hảo sẽ quyết định ngừng sản xuất nếu chi phí biên lớn hơn:",["Giá bán của sản phẩm","Chi phí biến đổi","Chi phí trung bình","Tổng doanh thu"],0],
+[5,"Trong ngắn hạn, một doanh nghiệp trong thị trường cạnh tranh hoàn hảo có thể:",["Đạt được lợi nhuận kinh tế","Chỉ đạt được lợi nhuận kế toán","Luôn luôn có lợi nhuận","Không thể thua lỗ"],0],
+[5,"Nếu doanh nghiệp cạnh tranh hoàn hảo có chi phí trung bình cao hơn giá bán, doanh nghiệp sẽ:",["Tiếp tục sản xuất bất chấp lỗ","Đóng cửa ngay lập tức","Giảm giá để tăng sản lượng","Chỉ sản xuất nếu giá lớn hơn chi phí biến đổi trung bình tối thiểu"],3],
+[5,"Trong ngắn hạn, doanh nghiệp có thể tiếp tục hoạt động ngay cả khi bị lỗ nếu:",["TR > VC","TR < VC","TR = FC","TR < TC"],0],
+[5,"Khi doanh nghiệp cạnh tranh hoàn hảo hoạt động ở mức sản lượng mà giá < AVC, họ nên:",["Tăng sản lượng","Giảm sản lượng","Tiếp tục sản xuất","Ngừng sản xuất"],3],
+[5,"Khi doanh nghiệp cạnh tranh hoàn hảo tối đa hóa lợi nhuận, độ dốc của MR và MC tại điểm giao nhau là:",["MR dốc xuống, MC dốc lên","MR dốc lên, MC dốc xuống","Cả hai dốc xuống","MR nằm ngang, MC dốc lên"],3],
+[5,"Trong thị trường cạnh tranh hoàn hảo, nếu năng suất lao động tăng trong toàn ngành, điều này sẽ:",["Làm giảm chi phí cận biên","Làm tăng giá sản phẩm","Làm giảm sản lượng tối ưu","Không ảnh hưởng đến chi phí trung bình"],0],
+[5,"Điều gì xảy ra nếu một doanh nghiệp cạnh tranh hoàn hảo tìm cách nâng giá bán trên thị trường?",["Doanh thu tăng","Lợi nhuận tăng","Mất toàn bộ khách hàng","Tăng thị phần"],2],
+[5,"Trong thị trường cạnh tranh hoàn hảo, chi phí cận biên đóng vai trò:",["Công cụ kiểm soát thị phần","Quyết định mức sản lượng tối ưu","Không ảnh hưởng đến quyết định sản xuất","Xác định giá bán"],1],
+[5,"Đường cung thị trường trong dài hạn được tạo thành bởi:",["Tổng hợp các đường cầu cá nhân","Tổng hợp các đường chi phí trung bình cá nhân","Tổng hợp các đường chi phí cận biên của các hãng trên mức tối thiểu chi phí trung bình dài hạn","Tổng hợp các đường chi phí cố định"],2],
+[5,"Nếu giá thị trường lớn hơn chi phí trung bình tại sản lượng tối ưu, điều đó cho thấy doanh nghiệp:",["Hòa vốn","Đang thua lỗ","Có lợi nhuận kinh tế","Đang tối đa hóa sản lượng"],2],
+[5,"Trong thị trường cạnh tranh hoàn hảo, tổng lợi ích xã hội được tối đa hóa khi:",["Giá bằng chi phí trung bình","Giá bằng chi phí cận biên","Chi phí biên lớn hơn doanh thu biên","Tất cả doanh nghiệp có lợi nhuận"],1],
+// ---- Chương 6 (phần còn lại) ----
+[6,"Một trong các đặc điểm của thị trường độc quyền nhóm là:",["Một doanh nghiệp chi phối toàn bộ thị trường","Nhiều doanh nghiệp hoạt động độc lập","Một vài doanh nghiệp lớn ảnh hưởng lẫn nhau","Sản phẩm hoàn toàn giống nhau"],2],
+[6,"Cạnh tranh không hoàn hảo khác cạnh tranh hoàn hảo ở điểm:",["Có nhiều người bán hơn","Không có người mua","Doanh nghiệp có quyền định giá","Giá bằng chi phí cận biên"],2],
+[6,"Trong cạnh tranh độc quyền, quảng cáo thường được sử dụng để:",["Tăng hiệu quả sản xuất","Đồng nhất hóa sản phẩm","Tạo sự khác biệt sản phẩm","Tăng chi phí cố định"],2],
+[6,"Trong thị trường độc quyền thuần túy, doanh nghiệp có thể:",["Kiểm soát toàn bộ thị trường và giá cả","Bị bắt buộc bán theo giá thị trường","Không được phép thay đổi sản lượng","Phải đối mặt với một vài đối thủ"],0],
+[6,"Trong thị trường cạnh tranh độc quyền, rào cản gia nhập thị trường là:",["Không tồn tại","Rất cao như trong độc quyền","Tương đối thấp","Không cho phép doanh nghiệp mới gia nhập"],2],
+[6,"Trong ngắn hạn, doanh nghiệp cạnh tranh độc quyền có thể:",["Không có quyền định giá","Tối đa hóa lợi nhuận kinh tế","Luôn hòa vốn","Luôn bị lỗ"],1],
+[6,"Đặc điểm nào sau đây KHÔNG đúng với thị trường cạnh tranh độc quyền?",["Có nhiều người bán","Sản phẩm khác biệt","Doanh nghiệp chấp nhận giá","Có cạnh tranh phi giá"],2],
+[6,"Trong dài hạn, sự gia nhập của các doanh nghiệp mới vào thị trường cạnh tranh độc quyền sẽ:",["Tăng giá sản phẩm","Làm giảm sự đa dạng sản phẩm","Làm giảm lợi nhuận kinh tế","Không ảnh hưởng đến thị trường"],2],
+[6,"Một doanh nghiệp cạnh tranh độc quyền có thể mất khách hàng nếu:",["Tăng giá bán","Giảm chất lượng sản phẩm","Dịch vụ khách hàng kém","Cả a, b và c"],3],
+[6,"Một doanh nghiệp cạnh tranh độc quyền có thể tồn tại lâu dài nếu:",["Không có sự khác biệt sản phẩm","Có chi phí trung bình bằng 0","Duy trì sự khác biệt và lòng trung thành của khách hàng","Không có thêm đối thủ gia nhập thị trường"],2],
+[6,"Thị trường độc quyền nhóm là thị trường có:",["Một người bán duy nhất","Vô số người bán","Một vài doanh nghiệp lớn chi phối thị trường","Một vài người mua"],2],
+[6,"Một doanh nghiệp trong thị trường độc quyền nhóm luôn phải:",["Cạnh tranh với vô số đối thủ nhỏ","Phản ứng với hành vi của các đối thủ lớn khác","Tuân theo giá thị trường","Tuân theo giá thỏa thuận với đối thủ"],1],
+[6,"Doanh nghiệp trong thị trường độc quyền nhóm thường sử dụng chiến lược gì để duy trì lợi thế?",["Cạnh tranh bằng giá và phi giá","Chờ đối thủ điều chỉnh sản lượng","Phụ thuộc hoàn toàn vào nhà nước","Tạo ra sản phẩm đồng nhất"],0],
+[6,"Trong thị trường cạnh tranh không hoàn hảo, đường doanh thu biên của doanh nghiệp là:",["Dốc xuống","Dốc lên","Trùng với đường cầu (nằm ngang)","Không xác định"],0],
+[6,"Trong thị trường cạnh tranh không hoàn hảo, nếu chi phí biên < doanh thu biên, doanh nghiệp nên:",["Tăng sản lượng","Giảm sản lượng","Không thay đổi sản lượng","Ngừng sản xuất"],0],
+[6,"Trong cạnh tranh độc quyền, nếu doanh nghiệp định giá quá cao:",["Không ảnh hưởng đến lượng cầu","Vẫn bán hết hàng","Có thể mất khách hàng vào tay đối thủ","Không có đối thủ thay thế"],2],
+[6,"Trong cạnh tranh độc quyền, lợi nhuận dài hạn bằng không là kết quả của:",["Có khả năng định giá","Sản phẩm khác biệt","Sự tự do gia nhập thị trường","Chi phí trung bình không đổi"],2],
+[6,"Khi doanh nghiệp cạnh tranh độc quyền tối đa hóa lợi nhuận, độ dốc của đường MR so với đường AR là:",["Bằng nhau và trị tuyệt đối nhỏ hơn 1","Bằng nhau và trị tuyệt đối là vô cùng","Bằng nhau và trị tuyệt đối lớn hơn 1","Nhỏ hơn"],3],
+[6,"Doanh nghiệp cạnh tranh độc quyền có đường cung:",["Trùng với đường MC","Nằm trên đường ATC","Không rõ ràng vì phụ thuộc vào đường cầu","Không rõ ràng vì sản phẩm không đồng nhất"],2],
+[6,"Đặc điểm nào sau đây KHÔNG đúng với cạnh tranh độc quyền?",["Có quyền định giá","Đường cầu dốc xuống","Có sự khác biệt hóa sản phẩm","Không có cạnh tranh"],3],
+[6,"Trong thị trường độc quyền thuần túy, doanh nghiệp quyết định giá dựa trên:",["Đường cung thị trường","Chi phí biên","Đường cầu thị trường","Chi phí trung bình"],2],
+[6,"Khoảng cách giữa giá và chi phí biên trong độc quyền thuần túy phản ánh:",["Chi phí cố định cao","Hiệu quả sản xuất tối ưu","Mức độ bóp méo giá và tổn thất phúc lợi","Sản lượng tối đa đạt được"],2],
+[6,"Trong độc quyền thuần túy, tổn thất vô ích (deadweight loss) xảy ra vì:",["Doanh nghiệp bán dưới chi phí","Không sản xuất tại mức hiệu quả Pareto","Quá nhiều sản phẩm được sản xuất","Giá thấp hơn chi phí trung bình"],1],
+[6,"Doanh nghiệp độc quyền thuần túy phân biệt giá nếu:",["Có thể chia thị trường thành các nhóm và ngăn chặn chuyển nhượng","Cầu hoàn toàn co giãn","Có sự khác biệt sản phẩm","Giá được quy định bởi Chính phủ"],0],
+[6,"Tổn thất phúc lợi xã hội trong độc quyền nhóm phát sinh khi:",["Doanh nghiệp đặt giá bằng chi phí trung bình","Có sự cấu kết làm giá cao hơn chi phí biên","Tăng tính cạnh tranh giữa các doanh nghiệp cùng ngành","Tăng khả năng gia nhập thị trường"],1],
+[6,"Trong độc quyền nhóm, giá thường ổn định hơn vì:",["Cầu thị trường hoàn toàn không co giãn","Doanh nghiệp không có động lực thay đổi giá","Lo ngại phản ứng từ đối thủ khi thay đổi giá","Chính phủ kiểm soát giá"],2],
+[6,"Trong thị trường độc quyền nhóm, sự gia nhập của các doanh nghiệp mới có thể:",["Làm tăng lợi nhuận của tất cả các doanh nghiệp","Không ảnh hưởng đến giá","Làm giảm lợi nhuận do cạnh tranh gia tăng","Giảm sản lượng"],2],
+[6,"Tính cạnh tranh trong thị trường độc quyền nhóm có thể được thúc đẩy bằng cách:",["Các doanh nghiệp hợp tác để cắt giảm chi phí","Các doanh nghiệp giảm sản lượng để duy trì giá cao","Cải tiến công nghệ sản xuất và sản phẩm","Tăng các thỏa thuận cấu kết"],2],
+// ---- Chương 7 (phần còn lại) ----
+[7,"Khi mức lương tăng, trong ngắn hạn, cung lao động cá nhân sẽ:",["Giảm","Không thay đổi","Tăng","Biến động không rõ xu hướng"],2],
+[7,"Thời gian cá nhân phân bổ giữa làm việc và nghỉ ngơi phụ thuộc chủ yếu vào:",["Thuế suất thu nhập cá nhân","Giá cả hàng hóa tiêu dùng","Mức lương và sở thích cá nhân","Chi phí giáo dục"],2],
+[7,"Đường cung lao động ngành được hình thành từ:",["Tổng hợp cầu lao động của các doanh nghiệp trong ngành","Tổng hợp cung lao động của các cá nhân sẵn sàng làm việc trong ngành đó","Mức lương bình quân ngành","Tổng số doanh nghiệp trong ngành"],1],
+[7,"Khi mức lương thực tế tăng, xu hướng chung của cung lao động tổng thể trong nền kinh tế là:",["Tăng do tác động của hiệu ứng thay thế vượt trội","Giảm do chi phí sinh hoạt tăng","Không thay đổi vì cung lao động là cố định","Giảm mạnh do thất nghiệp"],0],
+[7,"Việc cung cấp dịch vụ giữ trẻ miễn phí có thể:",["Không ảnh hưởng đến cung lao động","Làm giảm số người tham gia lao động vì họ bận chăm con","Làm tăng cung lao động nhờ giúp cha mẹ yên tâm đi làm","Khiến chi phí sống tăng và làm giảm cung lao động"],2],
+[7,"Thị trường lao động có cầu dốc xuống, cung dốc lên. Nếu mức lương đang cao hơn mức cân bằng, quá trình điều chỉnh nào mô tả đúng nhất?",["Cung lao động giảm, dẫn đến mức lương tăng tiếp","Doanh nghiệp tăng tuyển dụng để tránh thiếu hụt lao động","Dư thừa lao động tạo áp lực giảm lương, làm cầu và cung tiến tới điểm cân bằng","Nhà nước phải can thiệp để điều chỉnh cung lao động"],2],
+[7,"Cầu lao động:",["Do người lao động quyết định","Phụ thuộc vào quyết định sản lượng của doanh nghiệp","Không phụ thuộc vào năng suất","Không phụ thuộc vào mức lương"],1],
+[7,"Trong kinh tế học vi mô, \"chênh lệch tiền lương\" được hiểu là:",["Sự khác biệt về thời gian làm việc giữa các nghề","Sự khác biệt thu nhập do may mắn","Sự khác biệt về tiền lương giữa các cá nhân hoặc ngành nghề","Sự khác nhau về mức sống giữa các quốc gia"],2],
+[7,"Nếu năng suất biên của lao động giảm nhanh hơn mức giảm của chi phí tiền lương:",["Doanh nghiệp tăng thuê lao động","Cầu lao động giảm","Cầu lao động tăng","Tăng chi tiêu đầu tư"],1],
+[7,"Doanh nghiệp cạnh tranh hoàn hảo, cầu lao động phụ thuộc vào:",["Năng suất trung bình và tiền lương","Doanh thu và chi phí cố định","Giá đầu ra và năng suất biên của lao động","Sở thích của người tiêu dùng"],2],
+[7,"Khi doanh nghiệp thuê lao động theo nguyên tắc \"doanh thu sản phẩm cận biên bằng tiền lương\", doanh nghiệp:",["Tối thiểu hóa chi phí","Tối đa hóa doanh thu","Đạt trạng thái tối ưu trong sử dụng lao động","Tối đa hóa phúc lợi xã hội"],2],
+[7,"Cá nhân có nhu cầu nghỉ ngơi cao, khi lương tăng nhẹ mà hiệu ứng thu nhập lớn hơn hiệu ứng thay thế, cung lao động của người đó có khả năng:",["Tăng mạnh","Giảm","Không thay đổi","Tăng nhẹ hoặc không thay đổi"],1],
+[7,"Một đường cung lao động cá nhân có thể có hình dạng:",["Chỉ dốc lên","Dốc xuống","Dốc lên rồi dốc xuống (vòng về phía sau)","Nằm ngang"],2],
+[7,"Ngành nguy hiểm phải trả lương cao để thu hút lao động. Nếu hiệu ứng thay thế lớn hơn hiệu ứng thu nhập, cung lao động sẽ:",["Tăng vì lương cao làm người lao động muốn làm nhiều giờ hơn","Giảm vì người lao động cảm thấy đã đủ thu nhập","Không thay đổi vì hai hiệu ứng triệt tiêu nhau","Giảm vì lương cao làm tăng nhu cầu nghỉ ngơi"],0],
+[7,"Chính sách đào tạo nghề miễn phí cho một ngành cụ thể sẽ ảnh hưởng đến cung lao động ngành như thế nào?",["Làm cung giảm","Không thay đổi","Làm cung tăng","Chỉ ảnh hưởng cầu"],2],
+[7,"Làn sóng nhập cư lao động trẻ vào nền kinh tế (các yếu tố khác không đổi) có thể dẫn đến:",["Mức lương cân bằng có xu hướng giảm","Mức lương cân bằng tăng mạnh","Không ảnh hưởng đến mức lương","Cầu lao động tăng mạnh"],0],
+[7,"Mức lương trong một ngành tăng mạnh. Trong ngắn hạn điều gì xảy ra?",["Không thay đổi cung lao động","Cung lao động giảm","Cung lao động tăng do hiệu ứng thay thế","Cung lao động tăng do hiệu ứng thu nhập"],2],
+[7,"Khi Chính phủ tăng đáng kể mức lương tối thiểu, điều nào có khả năng xảy ra nhất trong ngắn hạn?",["Lượng lao động phổ thông gia tăng do mức lương hấp dẫn hơn","Lao động có tay nghề rời khỏi thị trường vì cạnh tranh cao","Cung lao động giảm vì doanh nghiệp sa thải nhân sự","A và B đúng"],0],
+[7,"Chính phủ tăng trợ cấp thất nghiệp trong ngắn hạn, các yếu tố khác không đổi. Điều gì có thể xảy ra?",["Cầu lao động tăng do người dân có thu nhập ổn định hơn","Cung lao động giảm do người lao động có động cơ rút khỏi thị trường","Cầu lao động giảm do Chính phủ chi nhiều hơn cho an sinh","Cung lao động tăng do nhiều người mong muốn có việc làm"],1],
+[7,"Nếu Chính phủ tăng trợ cấp thất nghiệp quá cao, điều gì có thể xảy ra?",["Tăng cung lao động","Giảm cầu lao động","Giảm cung lao động do động lực tìm việc giảm","Thị trường cân bằng nhanh hơn"],2],
+[7,"Nhu cầu tiêu dùng tăng vọt trong ngắn hạn, doanh nghiệp cần tuyển thêm lao động, cung lao động không kịp thay đổi. Điều gì xảy ra?",["Tiền lương cân bằng của ngành tăng","Cung lao động tăng ngay nhờ chuyển dịch lao động từ ngành khác","Tiền lương giảm do số lượng tuyển dụng tăng","Cân bằng mới với mức lương không đổi nhưng số lao động cao hơn"],0],
+[7,"Khi chi phí đào tạo giảm nhờ công nghệ học trực tuyến, tác động đến cung lao động như thế nào?",["Không ảnh hưởng","Cung lao động tăng do rào cản gia nhập thị trường giảm","Cung lao động giảm","Cầu lao động tăng"],1],
+[7,"Nếu một người đầu tư học thêm kỹ năng lập trình, điều gì có khả năng xảy ra nhất?",["Thu nhập giảm vì mất thời gian làm việc","Thu nhập không đổi vì kỹ năng không quan trọng","Thu nhập tăng do năng suất lao động tăng","Thu nhập tăng do giảm thuế thu nhập"],2],
+[7,"Một ca sĩ nhạc pop nổi tiếng có thể nhận cát-xê cao hơn ca sĩ hát dân ca chủ yếu do:",["Nhu cầu của người nghe nhạc pop lớn hơn","Ca sĩ dân ca không cần luyện tập","Nhạc dân ca dễ hát hơn","Cát-xê ca sĩ dân ca do nhà nước quy định"],0],
+[7,"Trong thị trường lao động tư nhân cạnh tranh cao, lao động mới có thể có lương cao hơn lao động lâu năm do:",["Người mới thường được ưu tiên để giữ chân nhân sự lâu dài","Lao động mới sở hữu những kỹ năng, kiến thức mới mà doanh nghiệp cần","Người cũ đã quen việc nên không cần lương cao","Doanh nghiệp cần thể hiện sự công bằng với người mới"],1],
+[7,"Theo lý thuyết kinh tế vi mô, tại sao công việc ở vùng sâu vùng xa hoặc có điều kiện khó khăn thường phải trả lương cao hơn?",["Để phản ánh chính sách hỗ trợ của Nhà nước","Vì năng suất lao động ở đó cao hơn","Để bù đắp cho điều kiện sống và làm việc không thuận lợi","Vì người lao động ở đó có bằng cấp cao hơn"],2],
+[7,"Cầu lao động ngành công nghệ cao tăng mạnh (các yếu tố khác không đổi). Điều gì có thể diễn ra trong ngắn hạn?",["Chênh lệch lương tăng do lương ngành công nghệ cao tăng nhanh hơn các ngành khác","Chênh lệch lương giảm do cung lao động ngành công nghệ cao tăng lên","Các ngành khác nhận nhiều trợ cấp hơn để giữ lương cân bằng toàn thị trường","Tiền lương mọi ngành tăng đồng đều vì lạm phát chung"],0],
+[7,"Sự phát triển của công nghệ có thể làm gia tăng chênh lệch tiền lương vì:",["Lao động thành thạo công nghệ có năng suất cao hơn và được trả lương cao hơn","Công nghệ hỗ trợ mọi lao động như nhau nên giảm chênh lệch lương","Lao động không theo kịp công nghệ dễ thất nghiệp và mất thu nhập","Công nghệ khiến người lao động mất tập trung, giảm năng suất"],0],
+[7,"Một kỹ sư AI có thể nhận lương rất cao vì:",["Nghề này ít người thích làm","Cần đầu tư học tập lớn và thị trường có nhu cầu cao","Lương cao là do Chính phủ quy định","Làm việc ở nước ngoài, nhận lương bằng ngoại tệ"],1],
+// ---- Chương 8 (phần còn lại) ----
+[8,"Nếu một nền kinh tế đang ở trạng thái hiệu quả Pareto, điều nào sau đây đúng?",["Mọi sự thay đổi đều làm một số người tốt hơn mà không làm ai tệ hơn","Không thể tái phân bổ nguồn lực để làm một số người tốt hơn mà không làm ai tệ hơn","Chính phủ có thể can thiệp để đạt trạng thái tốt hơn","Nền kinh tế đang ở trạng thái không hiệu quả"],1],
+[8,"Trong các thị trường sau, thị trường nào đạt hiệu quả Pareto?",["Thị trường cạnh tranh hoàn hảo","Thị trường độc quyền","Thị trường độc quyền nhóm","Thị trường cạnh tranh độc quyền"],0],
+[8,"Một nguyên tắc cơ bản để thị trường cạnh tranh hoàn hảo đạt hiệu quả Pareto là:",["Mỗi đơn vị hàng hóa được định giá đúng bằng giá trị biên của nó","Doanh nghiệp quyết định sản lượng dựa trên lợi nhuận tối đa","Nhà nước kiểm soát mọi hoạt động kinh tế","Người tiêu dùng chỉ mua hàng hóa khi giá thấp hơn giá trị biên của nó"],0],
+[8,"Một điều kiện quan trọng để thị trường đạt hiệu quả Pareto là:",["Không có doanh nghiệp nào có sức mạnh thị trường","Một số doanh nghiệp có thể đặt giá thấp hơn chi phí sản xuất","Chính phủ trợ giá để duy trì mức sản xuất cao","Người tiêu dùng phải chấp nhận giá do doanh nghiệp đặt ra"],0],
+[8,"Một thị trường đạt hiệu quả Pareto khi nào?",["Không thể cải thiện lợi ích của một bên mà không gây thiệt hại cho bên còn lại","Chính phủ kiểm soát giá cả để đảm bảo công bằng","Nhà sản xuất đặt giá theo mong muốn để tối đa hóa lợi nhuận","Doanh nghiệp giảm chi phí bằng cách giảm chất lượng hàng hóa"],0],
+[8,"Một ví dụ về chính sách điều chỉnh ngoại ứng tích cực là:",["Đánh thuế vào sản phẩm mang lại ngoại ứng","Trợ cấp cho nghiên cứu khoa học và giáo dục","Chính phủ không can thiệp, để doanh nghiệp tự quyết định sản xuất","Hạn chế truyền thông về sản phẩm mang lại ngoại ứng"],1],
+[8,"Thông tin bất cân xứng có thể dẫn đến:",["Bên mua hoặc bên bán có nhiều thông tin hơn, dẫn đến giao dịch bất lợi cho bên còn lại","Một bên có thể thay đổi hành vi sau giao dịch","Cả A và B đều đúng","Không có tác động đáng kể đến thị trường"],2],
+[8,"Trường hợp nào sau đây là thất bại trong hàng hóa khuyến dụng?",["Người dân không chịu tiêm vắc-xin","Doanh nghiệp độc quyền tăng giá sản phẩm","Chính phủ đánh thuế doanh nghiệp gây ô nhiễm","Thị trường tự động cung cấp hàng hóa công cộng"],0],
+[8,"Chính phủ có thể làm gì để giảm bất cân xứng thông tin trên thị trường?",["Ban hành chế tài xử phạt đối với bên cung cấp thông tin sai lệch","Hạn chế số lượng doanh nghiệp tham gia thị trường","Đánh thuế cao đối với hàng hóa có thông tin không rõ ràng","Cấm hoàn toàn các giao dịch trong thị trường có rủi ro thông tin"],0],
+[8,"Chính phủ có thể làm gì để giảm thất bại thị trường liên quan đến công bằng xã hội?",["Áp dụng chính sách tiền lương tối thiểu để đảm bảo mức sống cơ bản cho người lao động","Xóa bỏ hoàn toàn thuế thu nhập","Giảm trợ cấp xã hội cho nhóm thu nhập thấp","Quy định mức lương tối đa để giảm bất bình đẳng thu nhập"],0],
+[8,"Hạn chế của Chính phủ khi can thiệp vào thị trường là:",["Tạo gánh nặng ngân sách nhà nước, đặc biệt khi trợ cấp không hiệu quả hoặc kéo dài","Có thể làm méo mó tín hiệu giá cả, dẫn đến phân bổ nguồn lực kém hiệu quả, dư thừa hoặc thiếu hụt hàng hóa","Luôn làm giảm động lực đổi mới của doanh nghiệp, bất kể mức độ can thiệp","A và B đúng"],3],
+[8,"Chính sách của Chính phủ có thể không đạt hiệu quả khi nào?",["Quy định thiếu phù hợp, làm méo mó tín hiệu thị trường và phân bổ nguồn lực kém hiệu quả","Chính sách dựa trên dự báo chính xác và linh hoạt thích ứng với thay đổi thị trường","Doanh nghiệp và cá nhân điều chỉnh hành vi theo chính sách nhưng tạo hệ quả ngoài mong muốn (lạm dụng trợ cấp, trốn thuế)","A và C đúng"],3],
+[8,"Trường hợp nào cho thấy chính sách điều tiết có thể gây tác động không mong muốn?",["Đặt giá trần quá thấp khiến doanh nghiệp không có động lực sản xuất, dẫn đến thiếu hụt hàng hóa","Trợ cấp giảm chi phí sản xuất nhưng khiến doanh nghiệp kém hiệu quả, phụ thuộc trợ cấp thay vì đổi mới","Yêu cầu công khai thông tin để giảm bất cân xứng nhưng đồng thời làm giảm cạnh tranh","A và B đúng"],3],
+[8,"Khi đánh giá hiệu quả lâu dài của một chính sách kinh tế, cần:",["Đánh giá cả lợi ích và tác động không mong muốn, đồng thời dự báo tác động dài hạn đối với các nhóm xã hội, môi trường và nền kinh tế","Đánh giá dựa trên kết quả ngắn hạn để thấy hiệu quả tức thời","Đánh giá dựa trên phản hồi từ các doanh nghiệp lớn mang tính đại diện","A, B, C đều đúng"],0],
+[8,"Một ứng dụng của AI trong phân tích chính sách công là:",["Giúp Chính phủ tự động hóa mọi quy trình hành chính, loại bỏ hoàn toàn yếu tố con người","Cung cấp các mô hình dự báo tác động kinh tế của chính sách, giúp Chính phủ ra quyết định tối ưu","Thu thập dữ liệu và lập tức điều chỉnh chính sách phù hợp với phản ứng của xã hội","A và B đều đúng"],1],
+[8,"AI có thể mô phỏng thất bại thị trường trong phân tích chính sách như thế nào?",["Phân tích dữ liệu lịch sử kết hợp các yếu tố thị trường không hoàn hảo để dự đoán kết quả dài hạn của chính sách","Đánh giá tác động chính sách chưa thực thi dựa trên mô hình lý thuyết, không cần dữ liệu thực tế","Tạo thị trường lý tưởng, loại bỏ hoàn toàn các yếu tố thất bại thị trường","A và B đều đúng"],0]
+];
+
+// Đúng/Sai: [chương, nhận định, đúng?, giải thích]
+const TF = [
+[1,"Sự lựa chọn của người tiêu dùng chủ yếu là vì sở thích, không liên quan đến chi phí cơ hội.",false,"Chọn phương án này là phải từ bỏ phương án khác, đó chính là chi phí cơ hội."],
+[1,"Nếu nền kinh tế sản xuất dưới đường giới hạn khả năng sản xuất, nghĩa là nền kinh tế không sử dụng hiệu quả các nguồn lực.",true,"Sản xuất trong PPF nghĩa là còn nguồn lực chưa được tận dụng hoặc phân bổ chưa hiệu quả."],
+[1,"Chi phí cơ hội của một lựa chọn luôn thể hiện bằng tiền.",false,"Đó là giá trị của lựa chọn tốt nhất bị bỏ qua, không phải lúc nào cũng tính được bằng tiền (vd: bỏ ngủ trưa để đọc sách)."],
+[1,"Hầu hết các nền kinh tế trên thế giới hiện nay đều là nền kinh tế hỗn hợp.",true,"Có sự kết hợp giữa thị trường và can thiệp của Chính phủ, vì thị trường tự do không tự giải quyết được công bằng xã hội, ngoại ứng, hàng hóa công cộng."],
+[1,"Thị trường tự do luôn dẫn đến phân bổ nguồn lực hiệu quả nhất.",false,"Thị trường có thể thất bại, ví dụ độc quyền hoặc tác động ngoại ứng."],
+[1,"Khác với Kinh tế học vĩ mô, Kinh tế học vi mô tập trung vào hành vi của từng cá nhân và doanh nghiệp.",true,"Vi mô nghiên cứu cách người tiêu dùng và doanh nghiệp ra quyết định trên thị trường."],
+[1,"Cả kinh tế học vi mô và vĩ mô đều nghiên cứu về cung và cầu, nhưng với quy mô khác nhau.",true,"Vi mô xét cung cầu ở cấp cá nhân, vĩ mô xét tổng cung và tổng cầu của cả nền kinh tế."],
+
+[2,"Khi giá cà phê thế giới giảm mạnh, người trồng cà phê vẫn duy trì lượng cung như cũ.",false,"Khi giá giảm, nông dân có thể giảm sản lượng hoặc chuyển sang cây khác để tránh thua lỗ."],
+[2,"Nếu đường cung dốc lên thì sự dịch chuyển sang phải của đường cầu sẽ làm tăng cả giá và sản lượng cân bằng.",true,"Dọc theo đường cung dốc lên, cầu tăng làm giá và lượng cân bằng đều tăng."],
+[2,"Giá cân bằng của rượu là $100/chai. Nếu Chính phủ quy định mức giá mới $120/chai thì đây là giá trần có hiệu lực.",false,"120 USD > 100 USD nên không hạn chế được người bán, không phải giá trần có hiệu lực."],
+[2,"Khi có dịch vụ xe đạp điện công cộng miễn phí, lượng cầu cho xe máy sẽ tăng.",false,"Xe đạp điện công cộng là hàng thay thế của xe máy nên cầu xe máy có thể giảm."],
+[2,"Khi Chính phủ đặt giá sàn và không có chính sách đi kèm khác thì thặng dư sản xuất có thể tăng, thặng dư xã hội tăng.",false,"Thặng dư sản xuất có thể tăng nhưng thặng dư xã hội giảm."],
+[2,"Cung của hàng hóa dễ bảo quản (như nước đóng chai) thường co giãn hơn hàng hóa khó sản xuất (như nhà ở).",true,"Doanh nghiệp tăng nhanh được lượng cung hàng dễ bảo quản, nhưng không làm vậy được với nhà ở."],
+[2,"Nếu một sản phẩm có giá tăng liên tục, cung của nó chắc chắn sẽ tăng ngay lập tức.",false,"Một số ngành có độ trễ sản xuất (nông sản, dầu mỏ) nên cung không thể tăng ngay."],
+[2,"Khi có dịch bệnh bùng phát, cầu đối với khẩu trang giảm vì mọi người ngừng ra ngoài.",false,"Dịch bệnh làm cầu khẩu trang tăng mạnh vì mọi người cần bảo vệ sức khỏe."],
+[2,"Nếu hệ số co giãn của cầu dịch vụ xe buýt theo thu nhập là âm, có thể kết luận xe buýt là dịch vụ thứ cấp.",true,"Hàng hóa thứ cấp có co giãn của cầu theo thu nhập mang giá trị âm."],
+[2,"Độ co giãn theo thu nhập của cầu các mặt hàng cao cấp như kim cương thường lớn hơn 1.",true,"Theo lý thuyết, hàng hóa cao cấp có co giãn của cầu theo thu nhập lớn hơn 1."],
+
+[3,"Lợi ích cận biên khi tiêu dùng các hàng hóa luôn mang giá trị dương.",false,"Lợi ích cận biên có thể âm khi tiêu dùng thêm một đơn vị làm giảm tổng lợi ích."],
+[3,"Tiêu dùng tối ưu khi đường ngân sách là tiếp tuyến với đường bàng quan.",true,"Tập hợp tối ưu phải nằm trên đường ngân sách và cho lợi ích cao nhất, nên hai đường tiếp xúc nhau."],
+[3,"Đường bàng quan là đường giới hạn khả năng tiêu dùng.",false,"Đường ngân sách mới là đường giới hạn khả năng tiêu dùng; đường bàng quan chỉ là các phối hợp cho cùng mức thỏa mãn."],
+[3,"Lợi ích cận biên dương nếu giảm dần sẽ làm cho tổng lợi ích giảm.",false,"Tổng lợi ích vẫn tăng nhưng với tốc độ chậm dần."],
+[3,"Người tiêu dùng tối đa lợi ích bằng cách làm cho lợi ích cận biên của các hàng hóa họ mua không âm.",false,"MU không âm chưa chắc TU tối đa. Cần MU trên một đơn vị giá của các hàng hóa bằng nhau và thỏa mãn ngân sách."],
+[3,"Giá hàng hóa X và Y đều tăng gấp đôi, thu nhập không đổi, đường ngân sách sẽ dịch chuyển sang phải.",false,"Đường ngân sách dịch chuyển sang trái."],
+[3,"Lợi ích cận biên là lợi ích bình quân khi tiêu dùng các hàng hóa, dịch vụ.",false,"Lợi ích cận biên là phần lợi ích tăng thêm khi tiêu dùng thêm một đơn vị hàng hóa, dịch vụ."],
+[3,"Tổng lợi ích luôn tăng khi người tiêu dùng tiêu dùng ngày càng nhiều hàng hóa.",false,"Tổng lợi ích có thể giảm nếu lợi ích cận biên âm."],
+[3,"Tổng lợi ích tăng với tốc độ giảm dần là do quy luật lợi ích cận biên giảm dần.",true,"Theo quy luật này, MU có xu hướng giảm ở những đơn vị tiêu dùng sau."],
+[3,"Đường bàng quan của hai hàng hóa thay thế hoàn hảo có độ dốc giảm dần khi di chuyển từ trên xuống dưới.",false,"Độ dốc không đổi (đường thẳng)."],
+
+[4,"Hiệu suất theo quy mô không ảnh hưởng đến chi phí dài hạn của doanh nghiệp.",false,"Nếu có lợi thế theo quy mô, chi phí trung bình dài hạn có thể giảm khi mở rộng sản xuất."],
+[4,"Năng suất biên của lao động luôn tăng khi tăng số lượng lao động.",false,"Theo quy luật năng suất biên giảm dần, sau một mức nào đó thêm lao động làm năng suất biên giảm."],
+[4,"Khi doanh nghiệp đạt sản lượng tối ưu, chi phí cận biên (MC) sẽ lớn hơn chi phí trung bình (ATC).",false,"MC cắt ATC tại điểm thấp nhất của ATC, không lớn hơn ATC."],
+[4,"Lợi nhuận tối đa của doanh nghiệp đạt được khi chi phí trung bình (ATC) nhỏ nhất.",false,"Tối đa hóa lợi nhuận khi MR = MC, không nhất thiết tại cực tiểu của ATC."],
+[4,"Nếu giá bán bằng chi phí biến đổi trung bình (P = AVC), doanh nghiệp đang hoạt động ở mức hòa vốn.",false,"Hòa vốn khi P = ATC. Nếu P = AVC, doanh nghiệp chỉ đủ bù chi phí biến đổi."],
+[4,"Khi chi phí cận biên (MC) lớn hơn chi phí trung bình (ATC), chi phí trung bình đang tăng lên.",true,"Khi MC > AC thì AC tăng; khi MC < AC thì AC giảm."],
+[4,"Doanh nghiệp có thể giảm chi phí trung bình (AC) bằng cách giảm sản lượng sản xuất.",false,"Giảm sản lượng có thể làm AC tăng do chi phí cố định trung bình (AFC) tăng."],
+
+[5,"Trong ngắn hạn, nếu doanh nghiệp cạnh tranh hoàn hảo đang lỗ, họ sẽ ngay lập tức rời khỏi thị trường.",false,"Doanh nghiệp vẫn có thể tiếp tục sản xuất nếu P > AVC dù bị lỗ."],
+[5,"Doanh nghiệp trong thị trường cạnh tranh hoàn hảo có thể đạt được tối đa hóa lợi nhuận.",true,"Ở thị trường nào doanh nghiệp cũng tuân theo quy tắc sản xuất tại MR = MC."],
+[5,"Trong thị trường cạnh tranh hoàn hảo, quyền sở hữu trí tuệ được bảo hộ chặt chẽ để khuyến khích đổi mới.",false,"Mô hình giả định không có rào cản pháp lý hay quyền sở hữu trí tuệ, tạo điều kiện gia nhập tự do."],
+[5,"Đường cầu ngành trong thị trường cạnh tranh hoàn hảo thường dốc xuống.",true,"Đó là tổng cầu của cả ngành nên dốc xuống; chỉ đường cầu mà doanh nghiệp đối mặt mới nằm ngang."],
+[5,"Khi thị trường đạt cân bằng dài hạn, lợi nhuận kinh tế của doanh nghiệp bằng 0.",true,"Lợi nhuận bằng 0 không có nghĩa là lỗ, doanh nghiệp chỉ thu được lợi nhuận bình thường (bằng chi phí cơ hội)."],
+[5,"Trong điều kiện cạnh tranh hoàn hảo, thặng dư xã hội được tối đa hóa.",true,"Tổng thặng dư người tiêu dùng và nhà sản xuất cao nhất khi P = MC."],
+[5,"Các doanh nghiệp cạnh tranh hoàn hảo có thể phân biệt giá với các nhóm khách hàng khác nhau.",false,"Doanh nghiệp không có quyền lực định giá nên không thể phân biệt giá."],
+
+[6,"Doanh nghiệp trong thị trường cạnh tranh độc quyền có quyền quyết định giá.",true,"Sản phẩm được phân biệt nên mỗi doanh nghiệp có quyền định giá riêng trong một phạm vi nhất định."],
+[6,"Khách hàng trong thị trường cạnh tranh độc quyền có nhiều lựa chọn.",true,"Sản phẩm khác biệt nên khách hàng có nhiều lựa chọn về chất lượng, mẫu mã, dịch vụ."],
+[6,"Trong thị trường độc quyền nhóm, các doanh nghiệp thường dễ dàng đạt được thỏa thuận ngầm về giá.",true,"Do số lượng doanh nghiệp ít, họ có thể ngầm thỏa thuận (collusion) để kiểm soát giá và sản lượng."],
+[6,"Hành vi \"phá giá\" thường xuất hiện trong thị trường độc quyền nhóm khi không có sự hợp tác.",true,"Khi doanh nghiệp phá vỡ thỏa thuận hoặc cố tăng thị phần, chiến tranh giá (price war) có thể xảy ra."],
+[6,"Nếu Chính phủ áp giá trần dưới mức giá độc quyền, sản lượng có thể tăng.",true,"Khi giá bị ép gần mức MC, nhà độc quyền tăng sản lượng để bù doanh thu, làm giảm mất mát vô ích."],
+[6,"Nhà độc quyền thuần túy sẽ sản xuất tại mức mà giá bằng chi phí biên.",false,"Nhà độc quyền sản xuất tại MC = MR nhưng giá > MC, nên không đạt hiệu quả Pareto."],
+[6,"Doanh thu cận biên (MR) của nhà độc quyền nhỏ hơn giá (P) tại mọi mức sản lượng.",true,"Đường cầu dốc xuống, muốn bán thêm phải giảm giá nên MR < P."],
+
+[7,"Năng suất cận biên của lao động càng cao thì doanh nghiệp càng sẵn sàng thuê thêm lao động.",true,"Năng suất cận biên cao làm doanh thu sản phẩm cận biên tăng; chừng nào còn lớn hơn tiền lương, doanh nghiệp còn thuê thêm."],
+[7,"Khi tiền lương tăng, cầu lao động của doanh nghiệp sẽ luôn tăng.",false,"Tiền lương là chi phí thuê lao động; lương tăng thì doanh nghiệp giảm thuê."],
+[7,"Cung lao động cá nhân luôn tăng khi tiền lương tăng.",false,"Ở mức lương cao, hiệu ứng thu nhập có thể lớn hơn hiệu ứng thay thế nên đường cung vòng về phía sau."],
+[7,"Quyết định cung lao động cá nhân phụ thuộc vào sự đánh đổi giữa thời gian làm việc và thời gian nghỉ ngơi.",true,"Người lao động cân nhắc giữa kiếm tiền và hưởng thụ, tùy thuộc mức lương."],
+[7,"Các yếu tố văn hóa – xã hội có thể ảnh hưởng đến quyết định tham gia thị trường lao động của cá nhân.",true,"Quan niệm về vai trò giới, kỳ vọng xã hội hay truyền thống gia đình có thể tác động đến cung lao động."],
+[7,"Tiền lương cân bằng trên thị trường lao động có thể bị giảm bởi di cư lao động.",true,"Lượng người nhập cư tăng làm tăng cung lao động và có thể làm giảm mức lương."],
+[7,"Chênh lệch tiền lương giữa các ngành nghề là do khác biệt về điều kiện làm việc và kỹ năng yêu cầu.",true,"Công việc nguy hiểm, đòi hỏi kỹ năng cao hoặc ít người làm thường có lương cao hơn."],
+
+[8,"Một thị trường cạnh tranh hoàn hảo luôn đạt hiệu quả Pareto.",true,"Tài nguyên được phân bổ hiệu quả, không thể cải thiện tình trạng của ai mà không làm hại người khác."],
+[8,"Vì thị trường cạnh tranh hoàn hảo đạt hiệu quả Pareto nên luôn có thể đạt được sự công bằng xã hội.",false,"Phân phối thu nhập và tài sản vẫn có thể không công bằng giữa các chủ thể."],
+[8,"Hiệu quả Pareto có thể đạt được trong thị trường cạnh tranh hoàn hảo, nhưng không đồng nghĩa với việc đạt được công bằng xã hội.",true,"Hiệu quả và công bằng là hai tiêu chí khác nhau, đạt cái này không đảm bảo cái kia."],
+[8,"Hàng hóa công cộng có đặc trưng là không thể loại trừ người dùng và không cạnh tranh trong việc sử dụng.",true,"Mọi người đều dùng được mà không làm giảm sự sẵn có của hàng hóa cho người khác."],
+[8,"Một thất bại thị trường điển hình là khi thông tin trên thị trường không đồng đều, gây ra các quyết định không hiệu quả.",true,"Thông tin bất cân xứng dẫn đến quyết định kém hiệu quả và phân bổ tài nguyên không tối ưu."],
+[8,"Chính phủ không cần can thiệp vào việc khuyến khích tiêu dùng hàng hóa khuyến dụng (mũ bảo hiểm đạt chuẩn, vắc-xin...), vì thị trường tự do sẽ đảm bảo tiêu dùng đủ.",false,"Thị trường tự do không luôn đảm bảo tiêu dùng đủ do thiếu thông tin hoặc chi phí ban đầu cao, gây ra thất bại thị trường."],
+[8,"Thông tin bất cân xứng không ảnh hưởng đến hiệu quả của các giao dịch kinh tế.",false,"Bên có thông tin tốt hơn có thể lợi dụng, dẫn đến quyết định không hợp lý và giá cả không còn phản ánh đúng nhu cầu thực tế."]
+];
+
+const $ = s => document.querySelector(s);
+const chapBox = $("#chaps"), quiz = $("#quiz");
+for (let i = 1; i <= 8; i++) {
+  const n = Q.filter(q => q[0] === i).length, t = TF.filter(q => q[0] === i).length;
+  chapBox.insertAdjacentHTML("beforeend",
+    `<label><input type="checkbox" value="${i}" checked> Chương ${i} <span style="color:var(--mute)">(${n}+${t})</span></label>`);
+}
+const boxes = () => [...chapBox.querySelectorAll("input")];
+chapBox.insertAdjacentHTML("afterend", '<p class="sub" style="margin:8px 0 0">Số trong ngoặc: trắc nghiệm + đúng/sai.</p>');
+$("#all").onclick = () => boxes().forEach(b => b.checked = true);
+$("#none").onclick = () => boxes().forEach(b => b.checked = false);
+
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let list = [], idx = 0, score = 0, answered = 0, done = [];
+
+$("#start").onclick = () => {
+  const picked = boxes().filter(b => b.checked).map(b => +b.value);
+  const mc = $("#mc").checked ? Q.filter(q => picked.includes(q[0])).map(q => ({ ch: q[0], q: q[1], opts: shuffle(q[2].map((t, i) => ({ t, ok: i === q[3] }))) })) : [];
+  const tf = $("#tf").checked ? TF.filter(q => picked.includes(q[0])).map(q => ({ ch: q[0], q: q[1], tf: true, exp: q[3], opts: [{ t: "Đúng", ok: q[2] }, { t: "Sai", ok: !q[2] }] })) : [];
+  const pool = [...mc, ...tf];
+  if (!pool.length) { quiz.innerHTML = '<div class="panel msg">Hãy chọn ít nhất một chương có câu hỏi.</div>'; return; }
+  list = shuffle(pool);
+  idx = 0; score = 0; answered = 0; done = list.map(() => null);
+  render();
+};
+
+function render() {
+  if (idx >= list.length) {
+    quiz.innerHTML = `<div class="q end"><h2>Hoàn thành</h2>
+      <p>Bạn đúng <b>${score}</b> / ${list.length} câu (${Math.round(score / list.length * 100)}%).</p></div>`;
+    return;
+  }
+  const it = list[idx], d = done[idx];
+  const L = "ABCD";
+  quiz.innerHTML = `
+    <div class="bar"><span>Câu <b>${idx + 1}</b> / ${list.length} · Chương ${it.ch}${it.tf ? " · Đúng/Sai" : ""}</span>
+      <span>Đúng: <b>${score}</b> / ${answered}</span></div>
+    <div class="q">
+      <p class="qt">${it.q}</p>
+      ${it.opts.map((o, i) => `<button class="opt" data-i="${i}">${it.tf ? "" : L[i] + ". "}${o.t}</button>`).join("")}
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="row">
+      <button id="prev" ${idx === 0 ? "disabled" : ""}>Câu trước</button>
+      <button class="primary" id="next">${idx === list.length - 1 ? "Xem kết quả" : "Câu tiếp"}</button>
+    </div>`;
+  const btns = [...quiz.querySelectorAll(".opt")];
+  const paint = pick => {
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (it.opts[i].ok) b.classList.add("ok");
+      else if (i === pick) b.classList.add("bad");
+    });
+    $("#msg").textContent = (it.opts[pick].ok ? "Chính xác. " : "Chưa đúng. ") + (it.exp || "");
+  };
+  if (d !== null) paint(d);
+  btns.forEach(b => b.onclick = () => {
+    if (done[idx] !== null) return;
+    const pick = +b.dataset.i;
+    done[idx] = pick; answered++;
+    if (it.opts[pick].ok) score++;
+    paint(pick);
+    quiz.querySelector(".bar span:last-child").innerHTML = `Đúng: <b>${score}</b> / ${answered}`;
+  });
+  $("#prev").onclick = () => { idx--; render(); };
+  $("#next").onclick = () => { idx++; render(); };
+}
+</script>
+</body>
+</html>
